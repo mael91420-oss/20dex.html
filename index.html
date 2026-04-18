@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>📓ZYPHERON FAMILY {SPAM/EDIT1}☠️</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+  margin:0;
+  font-family:'Playfair Display', serif;
+  background:radial-gradient(circle,#050505,#000);
+  color:#d4af37;
+}
+
+body::before {
+  content:"📓ZYPHERON FAMILY {SPAM/EDIT1}☠️";
+  position:fixed;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  font-size:100px;
+  font-weight:700;
+  color:rgba(212,175,55,0.05);
+  letter-spacing:6px;
+}
+
+.container { max-width:1100px; margin:auto; padding:20px; }
+
+.card {
+  background:rgba(255,215,0,0.05);
+  border:1px solid rgba(212,175,55,0.3);
+  box-shadow:0 0 20px rgba(212,175,55,0.2);
+  padding:20px;
+  margin-bottom:20px;
+  border-radius:10px;
+}
+
+h2, h3 {
+  text-transform:uppercase;
+  letter-spacing:2px;
+  text-shadow:0 0 10px rgba(212,175,55,0.4);
+}
+
+input, textarea, select {
+  width:100%;
+  padding:12px;
+  margin-top:10px;
+  background:black;
+  color:#d4af37;
+  border:1px solid #d4af37;
+}
+
+button {
+  margin-top:10px;
+  padding:14px;
+  width:100%;
+  background:#d4af37;
+  border:none;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+button:hover {
+  background:#ffd700;
+}
+
+.preview {
+  margin-top:15px;
+  padding:15px;
+  background:black;
+  border:1px solid #d4af37;
+  white-space:pre-wrap;
+}
+
+.footer {
+  text-align:center;
+  font-size:12px;
+  color:#aaa;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="card">
+<h2>☠️ZYPHERON SPAM 📓</h2>
+</div>
+
+<div class="card">
+<h3>Reports par jour</h3>
+<canvas id="chart"></canvas>
+</div>
+
+<div class="card">
+<h3>Créer un report</h3>
+
+<select id="lang">
+<option value="fr">Français</option>
+<option value="en">English</option>
+<option value="es">Español</option>
+<option value="zh">中文</option>
+<option value="de">Deutsch</option>
+<option value="pt">Português</option>
+</select>
+
+<input id="target" placeholder="Numéro cible +225...">
+<textarea id="desc" placeholder="Description"></textarea>
+
+<input type="file" id="file">
+
+<button onclick="generateIA()">⚡ Générer IA</button>
+
+<div id="preview" class="preview"></div>
+
+<button onclick="save()">💾 Sauvegarder</button>
+<button onclick="sendMail()">📧 Envoyer</button>
+
+</div>
+
+<div class="card">
+<h3>Historique</h3>
+<div id="list"></div>
+</div>
+
+<div class="footer">
+©MR DEVIS PRIME FATHER ZYPHERON
+</div>
+
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.0/firebase-app.js";
+import { getFirestore, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/12.12.0/firebase-firestore.js";
+import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/12.12.0/firebase-storage.js";
+
+// FIREBASE
+const firebaseConfig = {
+  apiKey: "AIzaSyAORyJX3D55rblmqmzx-X4Bnf4IPgiQwXc",
+  authDomain: "spam-b59e9.firebaseapp.com",
+  projectId: "spam-b59e9",
+  storageBucket: "spam-b59e9.firebasestorage.app"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const storage = getStorage(app);
+
+// IA
+window.generateIA = async () => {
+
+let prompt = `
+Langue: ${lang.value}
+Numéro cible: ${target.value}
+Description: ${desc.value}
+
+Rédige un message de signalement professionnel, structuré, sérieux, urgent et convaincant.
+`;
+
+let res = await fetch("https://api.openai.com/v1/chat/completions", {
+method:"POST",
+headers:{
+"Authorization":"Bearer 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",
+"Content-Type":"application/json"
+},
+body:JSON.stringify({
+model:"gpt-4o-mini",
+messages:[{role:"user",content:prompt}]
+})
+});
+
+let data = await res.json();
+let texte = data.choices?.[0]?.message?.content || "Erreur IA";
+
+preview.innerText = texte;
+desc.value = texte;
+
+};
+
+// SAVE
+window.save = async () => {
+
+let file = document.getElementById("file").files[0];
+let imageUrl = "";
+
+if(file){
+const storageRef = ref(storage, "reports/" + Date.now());
+await uploadBytes(storageRef, file);
+imageUrl = await getDownloadURL(storageRef);
+}
+
+await addDoc(collection(db,"reports"),{
+target:target.value,
+generated:desc.value,
+image:imageUrl,
+date:new Date().toISOString()
+});
+
+};
+
+// LOAD + GRAPH
+let chart;
+
+function load(){
+onSnapshot(collection(db,"reports"), snap=>{
+
+let html="";
+let stats={};
+
+snap.forEach(doc=>{
+let d=doc.data();
+
+html+=`
+<div style="border:1px solid #d4af37;margin-top:10px;padding:10px;">
+<b>${d.target}</b><br>
+${new Date(d.date).toLocaleString()}<br><br>
+${d.generated}
+${d.image?`<br><img src="${d.image}" width="200">`:""}
+</div>`;
+
+let date=new Date(d.date).toLocaleDateString();
+stats[date]=(stats[date]||0)+1;
+});
+
+list.innerHTML=html;
+
+if(chart) chart.destroy();
+
+chart=new Chart(document.getElementById("chart"),{
+type:"line",
+data:{
+labels:Object.keys(stats),
+datasets:[{
+label:"Reports / jour",
+data:Object.values(stats),
+borderColor:"#d4af37"
+}]
+}
+});
+
+});
+}
+
+load();
+
+// MAIL AVEC TON SUJET
+window.sendMail = () => {
+
+let subject = "Demande de révision prioritaire concernant un compte présentant des comportements potentiellement non conformes aux conditions d’utilisation merci de bien vouloir prêter attention CORDIALEMENT LA FAMILLE ZYPHERON👨‍💻📓 ¹⁵";
+
+let body = desc.value;
+
+let emails = "support@support.whatsapp.com,support@whatsapp.com, accessibility@support.whatsapp.com,noreply@whatsapp.com,admin@whatsapp.com,assistance@whatsapp.com,service@whatsapp.com,info@whatsapp.com,help@whatsapp.com,help@support.whatsapp.com,smb_web@support.whatsapp.com,iphone@support.whatsapp.com,android@support.whatsapp.com";
+
+window.location.href =
+`mailto:${emails}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+};
+
+</script>
+
+</body>
+</html>
